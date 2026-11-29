@@ -5,8 +5,8 @@
 // Outer ring: the chords this vibe borrows from outside the key (secondary dominants, chords from the
 // parallel key, passing chords), each sitting outside the chord it most often leads to, taken from the
 // vibe's own transition weights. So the outer ring reads as "ways into" each chord.
-// Chords the progression uses get a ring; the playing or tapped one is solid white. The progression
-// draws its shape in the centre: verse solid, chorus dashed; borrowed chords as hollow points.
+// Each borrowed chord is drawn as an arrow (a chevron) pointing into the chord it leads to. Chords the
+// progression uses get a ring; the playing or tapped one is solid white.
 import { createEngine } from '../../../src/audio/engine';
 import { VIBES, vibeById } from '../../../src/data/vibes/index';
 import { formatChord, parseChord, spokenChord, type Chord } from '../../../src/theory/chords';
@@ -119,13 +119,20 @@ function sector(r0: number, r1: number, a0: number, a1: number): string {
   const big = a1 - a0 > Math.PI ? 1 : 0;
   return `M${x0} ${y0}A${r1} ${r1} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 ${big} 0 ${x3} ${y3}Z`;
 }
+/**
+ * A borrowed chord's cell: a chevron, pointed on its inner edge (aimed at the chord it leads into) and
+ * notched on its outer edge, so it reads as an arrow. Straight edges; kept narrow so they stay straight.
+ */
+function chevron(r0: number, r1: number, a0: number, a1: number, depth: number): string {
+  const am = (a0 + a1) / 2;
+  const f = (r: number, a: number) => pt(r, a).map((n) => n.toFixed(1)).join(' ');
+  return `M${f(r1, a0)}L${f(r1 - depth, am)}L${f(r1, a1)}L${f(r0, a1)}L${f(r0 - depth, am)}L${f(r0, a0)}Z`;
+}
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 // ---------- Rendering ----------
 
 const svg = document.getElementById('wheel')!;
-/** Where each chord on the wheel sits (by id), for the path in the centre. */
-let spots = new Map<string, { a: number; outer: boolean }>();
 
 function render(): void {
   const c = songChords();
@@ -135,7 +142,6 @@ function render(): void {
   const n = inner.length;
   const step = (2 * Math.PI) / n;
   const angle = (i: number) => -Math.PI / 2 + (i - TONIC_INDEX[key.mode]) * step;
-  spots = new Map();
   let cells = '';
   let text = '';
   let outlines = '';
@@ -157,43 +163,25 @@ function render(): void {
     const [tx, ty] = pt(97, angle(i));
     text += `<text x="${tx}" y="${ty - 7}" font-size="21" font-weight="500" class="${now ? 't-now' : ''}">${esc(formatChord(ch.chord))}</text>`;
     text += `<text x="${tx}" y="${ty + 14}" font-size="10.5" class="${now ? 't-now' : 't-sub'}">${esc(numeral(s.degree, s.quality))}</text>`;
-    spots.set(idOf(ch), { a: angle(i), outer: false });
 
-    // The borrowed chords that lead to this one, split across the outer wedge.
+    // The outer band behind this chord, then an arrow for each borrowed chord that leads into it.
+    cells += `<path d="${sector(146, 196, a0, a1)}" class="cell empty" aria-hidden="true"></path>`;
     const mine = outer.filter((b) => b.target === i);
-    if (!mine.length) {
-      cells += `<path d="${sector(136, 194, a0, a1)}" class="cell empty" aria-hidden="true"></path>`;
-      return;
-    }
+    const slot = (a1 - a0) / Math.max(1, mine.length);
+    const span = Math.min(slot, (22 * Math.PI) / 180) - 0.035;
     mine.forEach((b, j) => {
-      const b0 = a0 + ((a1 - a0) * j) / mine.length;
-      const b1 = a0 + ((a1 - a0) * (j + 1)) / mine.length;
+      const mid = a0 + slot * (j + 0.5);
       const bc = resolve(b.degree, b.quality);
-      const bn = draw(sector(136, 194, b0, b1), bc, 'out', `${spokenChord(bc.chord)}, ${numeral(b.degree, b.quality)}, borrowed, leads to ${formatChord(ch.chord)}`);
-      const [bx, by] = pt(165, (b0 + b1) / 2);
-      const size = mine.length > 2 ? 12.5 : 14;
-      text += `<text x="${bx}" y="${by - 6}" font-size="${size}" font-weight="500" class="${bn ? 't-now' : ''}">${esc(formatChord(bc.chord))}</text>`;
+      const bn = draw(chevron(146, 194, mid - span / 2, mid + span / 2, 12), bc, 'out', `${spokenChord(bc.chord)}, ${numeral(b.degree, b.quality)}, borrowed, leads into ${formatChord(ch.chord)}`);
+      const [bx, by] = pt(164, mid);
+      text += `<text x="${bx}" y="${by - 6}" font-size="${mine.length > 2 ? 12.5 : 14}" font-weight="500" class="${bn ? 't-now' : ''}">${esc(formatChord(bc.chord))}</text>`;
       text += `<text x="${bx}" y="${by + 10}" font-size="9.5" class="${bn ? 't-now' : 't-sub'}">${esc(numeral(b.degree, b.quality))}</text>`;
-      if (!spots.has(idOf(bc))) spots.set(idOf(bc), { a: (b0 + b1) / 2, outer: true });
     });
   });
 
-  svg.innerHTML = cells + outlines + text + paths(c);
+  const centre = `<text x="${C}" y="${C - 8}" font-size="15" font-weight="500">${esc(formatKey(key))}</text><text x="${C}" y="${C + 12}" font-size="11" class="t-sub">${esc(vibeById(vibeId)!.name)}</text>`;
+  svg.innerHTML = cells + outlines + text + centre;
   lists(c);
-}
-
-/** The progression's shape in the centre: a point at each chord's angle, verse solid, chorus dashed. */
-function paths(c: Record<Section, SimpleChord[]>): string {
-  let out = '';
-  for (const sec of ['verse', 'chorus'] as Section[]) {
-    const pts = c[sec].map((x) => spots.get(idOf(x))).filter((p): p is { a: number; outer: boolean } => !!p);
-    if (pts.length < 2) continue;
-    const r = sec === 'verse' ? 46 : 36;
-    const xy = pts.map((p) => [...pt(r, p.a), p.outer] as const);
-    out += `<polyline class="path ${sec}" points="${[...xy, xy[0]!].map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}" />`;
-    for (const [x, y, o] of xy) out += `<circle class="dot${o ? ' hollow' : ''}" cx="${x}" cy="${y}" r="3" />`;
-  }
-  return out;
 }
 
 function lists(c: Record<Section, SimpleChord[]>): void {

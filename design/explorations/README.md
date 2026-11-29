@@ -105,8 +105,8 @@ Nothing here is wired into the app on `main` unless noted.
 
 **What it is:** a wheel of the progression's harmony, as a possible companion to the chord chart in Jam.
 - **Inner ring:** the key's seven chords in fifths order (IV I V ii vi iii vii°; ♭VI ♭III ♭VII iv i v ii° in minor), the tonic at the top.
-- **Outer ring:** the chords this vibe borrows from outside the key (secondary dominants like V/ii, chords from the parallel key like iv and ♭VII, passing chords), each sitting **outside the chord it most often leads to**, taken from the vibe's own transition weights. So it reads as "ways into" each chord, and it differs per vibe.
-- Chords the progression uses are ringed; the playing or tapped one is white. The progression draws its shape in the centre (verse solid, chorus dashed, borrowed chords as hollow points).
+- **Outer ring:** the chords this vibe borrows from outside the key (secondary dominants like V/ii, chords from the parallel key like iv and ♭VII, passing chords), each drawn as an **arrow (chevron) pointing into the chord it most often leads to**, taken from the vibe's own transition weights. So it reads as "ways into" each chord, and it differs per vibe. Chords with nothing leading in keep a plain, faint segment.
+- Chords the progression uses are ringed; the playing or tapped one is white. The key and vibe sit in the centre. (An earlier pass drew the progression's shape in the centre; dropped, since the progression is listed below.)
 
 An earlier pass compared this "key wheel" (then with an outer ring of extensions) against a full circle of fifths; the key wheel won for Jam, and the outer ring was switched to borrowed chords. Extensions wait for a later "richer chords" option.
 

@@ -21,7 +21,7 @@
     .wheel text { font-family: var(--font); fill: var(--text); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
     .wheel .cell { fill: var(--track-card); stroke: var(--bg); stroke-width: 3; cursor: pointer; transition: fill var(--dur-switch) ease; }
     /* Outer ring: borrowed chords, on a fainter fill (and labelled as borrowed). */
-    .wheel .cell.out { fill: var(--fill-2); }
+    .wheel .cell.out { fill: var(--fill-open); stroke: none; }
     .wheel .cell.empty { fill: var(--fill-1); cursor: default; }
     @media (hover: hover) { .wheel .cell:not(.empty):hover { fill: var(--fill-open); } }
     .wheel .t-sub { fill: var(--muted); }
@@ -30,10 +30,6 @@
     /* Playing or tapped: solid white, ink text. */
     .wheel .cell.now { fill: var(--text); }
     .wheel .t-now { fill: var(--ink); }
-    .wheel .path { fill: none; stroke: var(--text); stroke-width: 1.5; opacity: 0.6; pointer-events: none; }
-    .wheel .path.chorus { stroke-dasharray: 4 4; }
-    .wheel .dot { fill: var(--text); pointer-events: none; }
-    .wheel .dot.hollow { fill: var(--bg); stroke: var(--text); stroke-width: 1.5; }
     .legend { display: flex; flex-wrap: wrap; gap: var(--s-8) var(--s-16); justify-content: center; margin: 0 0 var(--s-12); font-size: var(--t-fine); color: var(--muted); }
     .legend span { display: inline-flex; align-items: center; gap: 6px; }
     .legend i { display: inline-block; width: 18px; height: 0; border-top: 1.5px solid var(--text); opacity: 0.7; }
@@ -50,7 +46,7 @@
 <body>
   <div class="page">
     <h1>Chord wheel</h1>
-    <p class="sub">Sketch. Not wired into the app. Inside: the key’s chords. Outside: chords this vibe borrows, next to the chord each one leads to. Tap any chord to hear it.</p>
+    <p class="sub">Sketch. Not wired into the app. Inside: the key’s chords. Outside: chords this vibe borrows, each an arrow pointing at the chord it leads into. Tap any chord to hear it.</p>
     <div class="row">
       <select id="key" aria-label="Key"></select>
       <select id="vibe" aria-label="Vibe"></select>
@@ -61,7 +57,7 @@
     </div>
     <div class="wheel-wrap"><svg class="wheel" id="wheel" viewBox="0 0 400 400" role="group" aria-label="Chord wheel"></svg></div>
     <div class="legend" aria-hidden="true">
-      <span><b></b>in the progression</span><span><i></i>verse</span><span><i class="d"></i>chorus</span><span><u></u>borrowed chord</span>
+      <span><b></b>in the progression</span><span>Outer arrows: borrowed chords, pointing at the chord they lead into</span>
     </div>
     <div class="lists">
       <div class="chips" id="verse"></div>
